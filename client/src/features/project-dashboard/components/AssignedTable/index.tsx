@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useUser } from 'hooks/useUser';
 import { Issue, Project } from 'types';
+import { getAllIssues } from 'utils/columns';
 
 import styles from './AssignedTable.module.css';
 
@@ -11,18 +12,12 @@ type AssignedTableProps = {
   project: Project;
 };
 
-const filterAssignedIssues = (project: Project, userId: string) => {
-  const { todoIssues, inProgressIssues, inReviewIssues, completedIssues } =
-    project;
-
-  return todoIssues
-    .concat(inProgressIssues, inReviewIssues, completedIssues)
-    .filter((issue) => issue.assignee === userId);
-};
+const filterAssignedIssues = (project: Project, userId: string) =>
+  getAllIssues(project).filter((issue) => issue.assignee === userId);
 
 const mapAssignedIssues = (
   issues: Issue[],
-  onClick: (issueId: string) => void
+  onClick: (issueId: string) => void,
 ) =>
   issues.map((issue) => (
     <tr key={issue._id} onClick={() => onClick(issue._id)}>

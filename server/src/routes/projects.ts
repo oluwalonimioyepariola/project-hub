@@ -1,7 +1,17 @@
 import express from 'express';
 
+import columnsController from 'controllers/columns';
 import projectHistoryController from 'controllers/projectHistory';
 import projectsController from 'controllers/projects';
+import {
+  createColumnSchema,
+  renameColumnSchema,
+} from 'lib/zod';
+import {
+  authorizeProjectRoles,
+  validateObjectIdParams,
+} from 'middleware/authorize';
+import { validate } from 'middleware/validate';
 
 const router = express.Router();
 
@@ -22,5 +32,34 @@ router.patch('/:projectId', projectsController.updateProject);
 
 // DELETE /api/projects/:projectId
 router.delete('/:projectId', projectsController.deleteProject);
+
+// Board column management: admins and project managers who are project members
+const canManageColumns = authorizeProjectRoles(['admin', 'project manager']);
+
+// POST /api/projects/:projectId/columns
+router.post(
+  '/:projectId/columns',
+  validateObjectIdParams('projectId'),
+  canManageColumns,
+  validate(createColumnSchema),
+  columnsController.createColumn
+);
+
+// PATCH /api/projects/:projectId/columns/:columnId
+router.patch(
+  '/:projectId/columns/:columnId',
+  validateObjectIdParams('projectId', 'columnId'),
+  canManageColumns,
+  validate(renameColumnSchema),
+  columnsController.renameColumn
+);
+
+// DELETE /api/projects/:projectId/columns/:columnId?moveTo=<columnId>
+router.delete(
+  '/:projectId/columns/:columnId',
+  validateObjectIdParams('projectId', 'columnId'),
+  canManageColumns,
+  columnsController.deleteColumn
+);
 
 export default router;

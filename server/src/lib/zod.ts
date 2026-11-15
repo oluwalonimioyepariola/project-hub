@@ -23,3 +23,25 @@ export const updateUserProfileSchema = z.object({
   lastName: z.string().trim().min(1),
   position: z.string().trim().min(1),
 });
+
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ID');
+
+const columnName = z
+  .string({ required_error: 'Column name is required' })
+  .trim()
+  .min(1, 'Column name is required')
+  .max(30, 'Column name must be 30 characters or fewer');
+
+export const createColumnSchema = z.object({
+  name: columnName,
+});
+
+export const renameColumnSchema = z.object({
+  name: columnName,
+});
+
+export const updateIssueStatusSchema = z.object({
+  destinationColumnId: objectId,
+  destinationIndex: z.number().int().min(0),
+  userId: objectId,
+});
