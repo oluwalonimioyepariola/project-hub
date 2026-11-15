@@ -1,65 +1,91 @@
-import { Table, ScrollArea, MediaQuery, Text } from '@mantine/core';
-import React from 'react';
+import { useDebouncedValue } from '@mantine/hooks';
+import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ClipboardCheck, Search } from 'tabler-icons-react';
 
+import EmptyState from 'components/EmptyState';
+import IssueTable from 'components/IssueTable';
+import TableSearch from 'components/TableSearch';
 import { useUser } from 'hooks/useUser';
-import { Issue, Project } from 'types';
+import { Project } from 'types';
 import { getAllIssues } from 'utils/columns';
-
-import styles from './AssignedTable.module.css';
+import { IssueRow, matchesTitle } from 'utils/issueSort';
 
 type AssignedTableProps = {
   project: Project;
 };
 
-const filterAssignedIssues = (project: Project, userId: string) =>
-  getAllIssues(project).filter((issue) => issue.assignee === userId);
-
-const mapAssignedIssues = (
-  issues: Issue[],
-  onClick: (issueId: string) => void,
-) =>
-  issues.map((issue) => (
-    <tr key={issue._id} onClick={() => onClick(issue._id)}>
-      <MediaQuery smallerThan={360} styles={{ display: 'none' }}>
-        <td className={styles.status}>{issue.status}</td>
-      </MediaQuery>
-      <td className={styles.title}>{issue.title}</td>
-    </tr>
-  ));
-
+/** Issues in this project assigned to the current user. */
 function AssignedTable({ project }: AssignedTableProps) {
   const { user } = useUser();
   const navigate = useNavigate();
+  const [titleFilter, setTitleFilter] = useState('');
+  const [debouncedTitleFilter] = useDebouncedValue(titleFilter, 250);
 
-  const handleRowClick = (issueId: string) => {
-    navigate(`/projects/${project._id}?selectedIssue=${issueId}`);
-  };
+  useLayoutEffect(() => {
+    setTitleFilter('');
+  }, [project._id]);
 
-  const filteredIssues = filterAssignedIssues(project, user._id);
+  const assignedIssues = useMemo<IssueRow[]>(
+    () => getAllIssues(project).filter((issue) => issue.assignee === user._id),
+    [project, user._id]
+  );
+
+  // Filtering happens first; the table then sorts the filtered rows
+  const filteredIssues = useMemo(
+    () =>
+      assignedIssues.filter((issue) =>
+        matchesTitle(issue, debouncedTitleFilter)
+      ),
+    [assignedIssues, debouncedTitleFilter]
+  );
+
+  const columnsByProject = useMemo(
+    () => ({ [project._id]: project.columns }),
+    [project._id, project.columns]
+  );
 
   return (
-    <ScrollArea h={300} px={12} pb={12} mt={12}>
-      <Table highlightOnHover className={styles.table}>
-        <thead>
-          <tr>
-            <MediaQuery smallerThan={360} styles={{ display: 'none' }}>
-              <th>Status</th>
-            </MediaQuery>
-            <th className={styles['title-header']}>Title</th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredIssues.length > 0 &&
-            mapAssignedIssues(filteredIssues, handleRowClick)}
-        </tbody>
-      </Table>
-      {filteredIssues.length === 0 && (
-        <Text align="center" size={14} weight={600} color="dark.3" pt={10}>
-          No issues assigned to you
-        </Text>
-      )}
-    </ScrollArea>
+    <>
+      <TableSearch
+        mx={12}
+        mt={12}
+        mb={8}
+        label="Filter assigned issues by title"
+        placeholder="Filter by title"
+        value={titleFilter}
+        onChange={setTitleFilter}
+        disabled={assignedIssues.length === 0}
+      />
+      <IssueTable
+        label={`Issues assigned to you in ${project.name}`}
+        issues={filteredIssues}
+        columnsByProject={columnsByProject}
+        members={project.members}
+        fields={['title', 'status', 'priority', 'dueDate', 'createdAt']}
+        defaultSort={{ key: 'status', direction: 'asc' }}
+        onOpenIssue={(issue) =>
+          navigate(`/projects/${project._id}?selectedIssue=${issue._id}`)
+        }
+        maxHeight={300}
+        emptyState={
+          assignedIssues.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<ClipboardCheck size={24} />}
+              title="No issues assigned to you"
+              description="Issues you're assigned to in this project will appear here."
+            />
+          ) : (
+            <EmptyState
+              compact
+              icon={<Search size={24} />}
+              title="No assigned issues match your filter"
+            />
+          )
+        }
+      />
+    </>
   );
 }
 
