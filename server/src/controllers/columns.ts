@@ -280,8 +280,86 @@ const deleteColumn = async (
   }
 };
 
+// PATCH /api/projects/:projectId/columns/order
+const reorderColumns = async (
+  req: Request<{ projectId: string }, unknown, { columnIds: string[] }>,
+  res: Response,
+  next: NextFunction
+) => {
+  const { projectId } = req.params;
+  const { columnIds } = req.body;
+
+  try {
+    await ensureColumns([projectId]);
+
+    const project = await Project.findById(projectId).select('columns').lean();
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    // Must be an exact permutation of the project's current column IDs
+    const currentIds = new Set(project.columns.map((col) => col._id.toString()));
+    const isPermutation =
+      columnIds.length === currentIds.size &&
+      columnIds.every((id) => currentIds.has(id));
+    if (!isPermutation) {
+      return res.status(400).json({
+        message:
+          'columnIds must contain every column of the project exactly once',
+      });
+    }
+
+    const orderedIds = columnIds.map((id) => new ObjectId(id));
+
+    // Reorders only the column subdocuments; issue arrays are carried over
+    // unchanged so no issue status can be affected.
+    const result = await Project.updateOne(
+      {
+        _id: projectId,
+        'columns._id': { $all: orderedIds },
+        columns: { $size: orderedIds.length },
+      },
+      [
+        {
+          $set: {
+            columns: {
+              $map: {
+                input: orderedIds,
+                as: 'id',
+                in: {
+                  $arrayElemAt: [
+                    {
+                      $filter: {
+                        input: '$columns',
+                        cond: { $eq: ['$$this._id', '$$id'] },
+                      },
+                    },
+                    0,
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ]
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(409).json({
+        message: 'The board changed while reordering. Please refresh.',
+      });
+    }
+
+    const updatedProject = await findPopulatedProject(projectId);
+    return res.json(updatedProject);
+  } catch (err) {
+    return next(err);
+  }
+};
+
 export default {
   createColumn,
   renameColumn,
   deleteColumn,
+  reorderColumns,
 };

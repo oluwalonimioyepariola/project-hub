@@ -14,3 +14,6 @@
   transition: background-color 150ms ease;
 }
 
+.reordering {
+  background-color: #f1f3f5;
+}

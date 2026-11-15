@@ -6,6 +6,7 @@ import projectsController from 'controllers/projects';
 import {
   createColumnSchema,
   renameColumnSchema,
+  reorderColumnsSchema,
 } from 'lib/zod';
 import {
   authorizeProjectRoles,
@@ -43,6 +44,16 @@ router.post(
   canManageColumns,
   validate(createColumnSchema),
   columnsController.createColumn
+);
+
+// PATCH /api/projects/:projectId/columns/order
+// (registered before /:columnId so "order" is not treated as a column ID)
+router.patch(
+  '/:projectId/columns/order',
+  validateObjectIdParams('projectId'),
+  canManageColumns,
+  validate(reorderColumnsSchema),
+  columnsController.reorderColumns
 );
 
 // PATCH /api/projects/:projectId/columns/:columnId
