@@ -16,6 +16,10 @@ import { ensureColumns, isValidObjectId, toIssueStatus } from 'utils/columns';
 import { toDueDate } from 'utils/dueDate';
 import { HttpError } from 'utils/httpError';
 import { removeIssueRelatedData } from 'utils/issueCleanup';
+import {
+  notifyIssueAssigned,
+  notifyIssueStatusChanged,
+} from 'utils/notifications';
 
 const sendError = (res: Response, err: unknown) => {
   if (err instanceof HttpError) {
@@ -120,6 +124,14 @@ const createIssue = async (
     if (projectHistory) {
       projectHistory.history = [history, ...projectHistory.history];
       await projectHistory.save();
+    }
+
+    if (savedIssue.assignee) {
+      await notifyIssueAssigned({
+        issue: savedIssue,
+        previousAssignee: undefined,
+        actor: user,
+      });
     }
 
     return res.json(savedIssue);
@@ -250,6 +262,7 @@ const updateIssue = async (
         .status(400)
         .json({ message: 'The assignee must be a member of this project' });
     }
+    const previousAssignee = issue.assignee;
 
     const columns = await getProjectColumns(issue.project);
     if (!columns) {
@@ -309,6 +322,21 @@ const updateIssue = async (
     if (projectHistory) {
       projectHistory.history = [history, ...projectHistory.history];
       await projectHistory.save();
+    }
+
+    // Notify only after the update has been saved
+    if (
+      issue.assignee &&
+      (!previousAssignee || !previousAssignee.equals(issue.assignee))
+    ) {
+      await notifyIssueAssigned({ issue, previousAssignee, actor: user });
+    }
+    if (source && !source._id.equals(destination._id)) {
+      await notifyIssueStatusChanged({
+        issue,
+        columnName: destination.name,
+        actor: user,
+      });
     }
 
     return res.json(issue);
@@ -394,6 +422,15 @@ const updateIssueStatus = async (
     if (projectHistory) {
       projectHistory.history = [history, ...projectHistory.history];
       await projectHistory.save();
+    }
+
+    // Reordering within the same column is not a status change
+    if (source && !source._id.equals(destination._id)) {
+      await notifyIssueStatusChanged({
+        issue,
+        columnName: destination.name,
+        actor: user,
+      });
     }
 
     return res.json(issue);

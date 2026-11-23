@@ -10,6 +10,7 @@ import {
 } from 'utils/access';
 import { isValidObjectId } from 'utils/columns';
 import { HttpError } from 'utils/httpError';
+import { notifyIssueComment } from 'utils/notifications';
 
 type PopulatedAuthor = {
   _id: Types.ObjectId;
@@ -93,6 +94,7 @@ const createComment = async (
   });
 
   // Notifications are only sent once the comment has been saved
+  await notifyIssueComment({ issue, comment, actor: user });
 
   const populated = await comment.populate<{ author: PopulatedAuthor | null }>(
     'author',
