@@ -111,3 +111,15 @@ export type AppNotification = {
   readAt?: string;
   createdAt: string;
 };
+
+export type IssueAttachment = {
+  _id: string;
+  issue: string;
+  fileName: string;
+  mimeType: string;
+  extension: string;
+  size: number;
+  createdAt: string;
+  uploader: CommentAuthor | null;
+  canDelete: boolean;
+};

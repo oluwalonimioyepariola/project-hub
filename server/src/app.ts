@@ -8,6 +8,7 @@ import env from 'config/env';
 import { jwtStrategy } from 'lib/passport';
 import { errorHandler } from 'middleware/errorHandler';
 import { verifyToken } from 'middleware/verifyToken';
+import attachmentRoutes from 'routes/attachments';
 import commentRoutes from 'routes/comments';
 import issueRoutes from 'routes/issues';
 import notificationRoutes from 'routes/notifications';
@@ -43,6 +44,7 @@ export const createApp = () => {
   );
   app.use('/api/projects', verifyToken(), projectRoutes);
   app.use('/api/issues', verifyToken(), commentRoutes);
+  app.use('/api/issues', verifyToken(), attachmentRoutes);
   app.use('/api/issues', verifyToken(), issueRoutes);
   app.use('/api/organizations', verifyToken(), organizationRoutes);
   app.use('/api/notifications', verifyToken(), notificationRoutes);
