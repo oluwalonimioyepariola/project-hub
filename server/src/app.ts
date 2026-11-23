@@ -27,6 +27,8 @@ export const createApp = () => {
     cors({
       origin: env.cors.origin,
       optionsSuccessStatus: 200,
+      // Lets the client read the file name of exported issues
+      exposedHeaders: ['Content-Disposition'],
     })
   );
   app.use(helmet());
