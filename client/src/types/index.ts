@@ -75,3 +75,21 @@ export type Organization = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type CommentAuthor = Pick<
+  User<string>,
+  '_id' | 'firstName' | 'lastName'
+>;
+
+export type IssueComment = {
+  _id: string;
+  issue: string;
+  body: string;
+  // null if the author's account no longer exists
+  author: CommentAuthor | null;
+  editedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  canEdit: boolean;
+  canDelete: boolean;
+};
