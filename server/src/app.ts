@@ -39,6 +39,9 @@ export const createApp = () => {
   app.use(helmet());
   app.use(compression());
 
+  // Lightweight readiness check (used by E2E tests and deployment checks)
+  app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+
   app.use('/api/users', userRoutes);
   app.use('/api/invitations', invitationRoutes);
   app.use(
