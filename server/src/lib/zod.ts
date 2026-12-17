@@ -40,6 +40,15 @@ export const renameColumnSchema = z.object({
   name: columnName,
 });
 
+export const reorderColumnsSchema = z.object({
+  columnIds: z
+    .array(objectId)
+    .min(1, 'columnIds must not be empty')
+    .refine((ids) => new Set(ids).size === ids.length, {
+      message: 'columnIds must not contain duplicates',
+    }),
+});
+
 export const updateIssueStatusSchema = z.object({
   destinationColumnId: objectId,
   destinationIndex: z.number().int().min(0),

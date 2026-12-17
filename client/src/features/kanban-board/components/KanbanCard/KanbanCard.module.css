@@ -17,6 +17,13 @@
   transition: box-shadow 150ms ease, transform 150ms ease;
 }
 
+.dragging {
+  background-color: #f3f0ff;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+  transform: rotate(1.5deg);
+  outline: 2px solid #845ef7;
+}
+
 .header {
   display: flex;
   align-items: center;
@@ -36,6 +43,26 @@
   flex: 1;
   min-width: 0;
   border-radius: 4px;
+}
+
+.drag-handle {
+  gap: 10px;
+  cursor: grab;
+}
+
+.drag-handle:hover {
+  background-color: #dee2e6;
+}
+
+.drag-handle:focus-visible {
+  outline: 2px solid #845ef7;
+  outline-offset: 1px;
+}
+
+.grip {
+  flex-shrink: 0;
+  margin-right: -6px;
+  color: #adb5bd;
 }
 
 .name {
