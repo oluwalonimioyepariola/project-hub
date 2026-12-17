@@ -1,4 +1,5 @@
 import { ErrorRequestHandler } from 'express';
+import multer from 'multer';
 
 import { HttpError } from 'utils/httpError';
 
@@ -6,6 +7,13 @@ import { HttpError } from 'utils/httpError';
 export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (err instanceof HttpError) {
     return res.status(err.status).json({ message: err.message });
+  }
+
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({ message: 'The file is too large' });
+    }
+    return res.status(400).json({ message: 'Invalid file upload' });
   }
 
   // Malformed JSON bodies
