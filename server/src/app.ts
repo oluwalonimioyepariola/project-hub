@@ -22,13 +22,17 @@ export const createApp = () => {
 
   const app = express();
 
+  // Needed for correct client IPs (rate limiting) behind a reverse proxy
+  if (env.trustProxy) {
+    app.set('trust proxy', env.trustProxy);
+  }
+
   app.use(express.json({ limit: '1mb' }));
   app.use(
     cors({
       origin: env.cors.origin,
       optionsSuccessStatus: 200,
-      // Lets the client read the file name of exported issues
-      exposedHeaders: ['Content-Disposition'],
+      exposedHeaders: ['Content-Disposition', 'Retry-After'],
     })
   );
   app.use(helmet());
