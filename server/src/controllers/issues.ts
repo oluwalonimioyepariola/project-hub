@@ -6,8 +6,23 @@ import Issue, { IIssue } from 'models/issues';
 import Organization from 'models/organizations';
 import ProjectHistory, { History } from 'models/projectHistory';
 import Project, { IColumn, IProject } from 'models/projects';
+import {
+  getIssueForMember,
+  getProjectForMember,
+  getRequestUser,
+  isProjectMember,
+} from 'utils/access';
 import { ensureColumns, isValidObjectId, toIssueStatus } from 'utils/columns';
 import { toDueDate } from 'utils/dueDate';
+import { HttpError } from 'utils/httpError';
+import { removeIssueRelatedData } from 'utils/issueCleanup';
+
+const sendError = (res: Response, err: unknown) => {
+  if (err instanceof HttpError) {
+    return res.status(err.status).json({ message: err.message });
+  }
+  return res.status(400).json(err);
+};
 
 type CreateIssueReqBody = {
   project: string;
@@ -53,6 +68,14 @@ const createIssue = async (
   }
 
   try {
+    const user = getRequestUser(req);
+    const project = await getProjectForMember(issueData.project, user);
+    if (issueData.assignee && !isProjectMember(project, issueData.assignee)) {
+      return res
+        .status(400)
+        .json({ message: 'The assignee must be a member of this project' });
+    }
+
     const columns = await getProjectColumns(issueData.project);
     if (!columns) {
       return res.status(404).json({ message: 'Project not found' });
@@ -101,7 +124,7 @@ const createIssue = async (
 
     return res.json(savedIssue);
   } catch (err) {
-    return res.status(400).json(err);
+    return sendError(res, err);
   }
 };
 
@@ -112,16 +135,16 @@ const getIssueById = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'Missing projectId' });
     }
 
-    const issue = await Issue.findOne({
-      _id: req.params.issueId,
-      project: projectId,
-    });
-    if (!issue) {
+    const { issue } = await getIssueForMember(
+      req.params.issueId,
+      getRequestUser(req)
+    );
+    if (!issue.project.equals(projectId)) {
       return res.status(404).json({ message: 'Issue not found' });
     }
     return res.json(issue);
   } catch (err) {
-    return res.status(400).json(err);
+    return sendError(res, err);
   }
 };
 
@@ -132,10 +155,14 @@ const deleteIssue = async (req: Request, res: Response) => {
       return res.status(400).json({ message: 'Missing userId' });
     }
 
+    // Checks the user belongs to the issue's project before deleting
+    await getIssueForMember(req.params.issueId, getRequestUser(req));
+
     const issue = await Issue.findByIdAndDelete(req.params.issueId);
     if (!issue) {
       return res.status(404).json({ message: 'Issue not found' });
     }
+    await removeIssueRelatedData([issue._id]);
 
     await Project.findOneAndUpdate(
       { _id: issue.project },
@@ -179,7 +206,7 @@ const deleteIssue = async (req: Request, res: Response) => {
 
     return res.json(issue);
   } catch (err) {
-    return res.status(400).json(err);
+    return sendError(res, err);
   }
 };
 
@@ -216,11 +243,12 @@ const updateIssue = async (
   } = req.body;
 
   try {
-    const issue = await Issue.findOne({
-      _id: issueId,
-    });
-    if (!issue) {
-      return res.status(404).json({ message: 'Issue not found' });
+    const user = getRequestUser(req);
+    const { issue, project } = await getIssueForMember(issueId, user);
+    if (assignee && !isProjectMember(project, assignee)) {
+      return res
+        .status(400)
+        .json({ message: 'The assignee must be a member of this project' });
     }
 
     const columns = await getProjectColumns(issue.project);
@@ -285,7 +313,7 @@ const updateIssue = async (
 
     return res.json(issue);
   } catch (err) {
-    return res.status(400).json(err);
+    return sendError(res, err);
   }
 };
 
@@ -307,10 +335,8 @@ const updateIssueStatus = async (
   }
 
   try {
-    const issue = await Issue.findOne({ _id: issueId });
-    if (!issue) {
-      return res.status(404).json({ message: 'Issue not found' });
-    }
+    const user = getRequestUser(req);
+    const { issue } = await getIssueForMember(issueId, user);
 
     const columns = await getProjectColumns(issue.project);
     if (!columns) {
@@ -372,7 +398,7 @@ const updateIssueStatus = async (
 
     return res.json(issue);
   } catch (err) {
-    return res.status(400).json(err);
+    return sendError(res, err);
   }
 };
 
@@ -436,7 +462,7 @@ const getAllIssues = async (req: Request, res: Response) => {
 
     return res.json(allIssues);
   } catch (err) {
-    return res.status(400).json(err);
+    return sendError(res, err);
   }
 };
 

@@ -109,3 +109,11 @@ export const updateIssueSchema = z.object({
   updatedFields: z.array(z.string()),
   userId: objectId,
 });
+
+export const commentSchema = z.object({
+  body: z
+    .string({ required_error: 'Comment cannot be empty' })
+    .trim()
+    .min(1, 'Comment cannot be empty')
+    .max(5000, 'Comment must be 5000 characters or fewer'),
+});
