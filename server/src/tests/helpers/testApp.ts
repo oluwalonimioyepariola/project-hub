@@ -55,6 +55,10 @@ export const startTestApp = async (suiteName: string): Promise<TestContext> => {
   process.env.TOKEN_EXPIRE_TIME ??= '1h';
   process.env.ORIGIN ??= 'http://localhost:3000';
   process.env.CLIENT_URL ??= 'http://localhost:3000';
+  // bcrypt hash of the placeholder "test-demo-password" (demo accounts need
+  // one; CI has no .env file to provide it)
+  process.env.DEMO_PASSWORD ??=
+    '$2a$10$xU565SiMA6qlprDDZEJqS.K.dr2MkL6joqzkBbnemow4uDvX.n7au';
   process.env.EMAIL_PROVIDER = 'memory';
   // Suites make many invitation requests from 127.0.0.1
   process.env.INVITE_MAX_ATTEMPTS_PER_IP ??= '1000';
