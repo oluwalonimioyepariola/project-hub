@@ -93,3 +93,21 @@ export type IssueComment = {
   canEdit: boolean;
   canDelete: boolean;
 };
+
+export type NotificationType =
+  | 'issue_assigned'
+  | 'issue_commented'
+  | 'issue_status_changed';
+
+export type AppNotification = {
+  _id: string;
+  type: NotificationType;
+  actor: CommentAuthor | null;
+  issue: string;
+  project: string;
+  issueTitle: string;
+  message: string;
+  read: boolean;
+  readAt?: string;
+  createdAt: string;
+};

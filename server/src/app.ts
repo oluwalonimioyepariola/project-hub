@@ -10,6 +10,7 @@ import { errorHandler } from 'middleware/errorHandler';
 import { verifyToken } from 'middleware/verifyToken';
 import commentRoutes from 'routes/comments';
 import issueRoutes from 'routes/issues';
+import notificationRoutes from 'routes/notifications';
 import organizationRoutes from 'routes/organizations';
 import projectRoutes from 'routes/projects';
 import userRoutes from 'routes/users';
@@ -44,6 +45,7 @@ export const createApp = () => {
   app.use('/api/issues', verifyToken(), commentRoutes);
   app.use('/api/issues', verifyToken(), issueRoutes);
   app.use('/api/organizations', verifyToken(), organizationRoutes);
+  app.use('/api/notifications', verifyToken(), notificationRoutes);
 
   app.use(errorHandler);
 

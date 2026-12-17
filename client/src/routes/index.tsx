@@ -5,6 +5,7 @@ import NotFound from 'components/NotFound';
 import { AdminSettings } from 'features/admin-settings';
 import { RegisterForm, LoginForm, RequireAuth } from 'features/auth';
 import { KanbanBoard } from 'features/kanban-board';
+import { NotificationsPage } from 'features/notifications';
 import { OverviewDashboard } from 'features/overview-dashboard';
 import { ProjectDashboard } from 'features/project-dashboard';
 import { ProjectManagement } from 'features/project-management';
@@ -23,6 +24,7 @@ function AppRoutes() {
         <Route path="/projects/:projectId" element={<KanbanBoard />} />
         <Route path="/project-management" element={<ProjectManagement />} />
         <Route path="/admin-settings" element={<AdminSettings />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
