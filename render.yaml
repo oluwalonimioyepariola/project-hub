@@ -1,0 +1,34 @@
+# Render Blueprint for the ProjectHub API (Express + MongoDB).
+# The React client is deployed separately on Vercel (see client/vercel.json).
+services:
+  - type: web
+    name: projecthub-api
+    runtime: node
+    rootDir: server
+    plan: free
+    # Dev dependencies (TypeScript) are needed to compile the server
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node build/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Render runs behind one proxy; needed for correct client IPs
+      - key: TRUST_PROXY
+        value: "1"
+      - key: TOKEN_EXPIRE_TIME
+        value: 7d
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+      # Set these in the Render dashboard (never commit them)
+      - key: MONGO_URI
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      # The Vercel URL of the client, e.g. https://projecthub.vercel.app
+      - key: ORIGIN
+        sync: false
+      - key: CLIENT_URL
+        sync: false
