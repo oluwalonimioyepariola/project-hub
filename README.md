@@ -4,7 +4,7 @@ ProjectHub is a web-based project management application for small teams. It pro
 
 This repository contains our MSc Software Engineering group project. We extended an existing open-source application with new features, automated tests and a continuous integration pipeline.
 
-- Group repository: <https://github.com/dhruvdev-799/project-hub>
+- Group repository: <https://github.com/oluwalonimioyepariola/project-hub>
 - Original project: <https://github.com/zachloh/project-management-app>
 
 ## Contents
@@ -163,7 +163,7 @@ project-hub/
 ## Installation
 
 ```bash
-git clone https://github.com/dhruvdev-799/project-hub.git
+git clone https://github.com/oluwalonimioyepariola/project-hub.git
 cd project-hub
 
 npm ci --prefix server
